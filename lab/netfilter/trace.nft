@@ -1,0 +1,7 @@
+table ip nl_trace {
+    chain choose {
+        type filter hook prerouting priority -151; policy accept;
+        iifname "lan0" ip saddr 192.0.2.10 ip daddr 192.0.2.1 \
+            tcp dport 8080 tcp flags & (syn | ack) == syn meta nftrace set 1
+    }
+}

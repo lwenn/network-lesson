@@ -1,0 +1,9 @@
+<div class="walk">
+<h4 id="rule-sim">策略路由推演　哪张表先给出结果</h4>
+<p>目的固定为 192.0.2.10。main 中有 /32 经 s0，表 100 中有默认路由经 s1。先预测，再改变一个条件。</p>
+<div class="settings">
+<label>查找时的源地址<select id="trialSrc"><option value="s1">203.0.113.20</option><option value="s0">198.51.100.20</option><option value="any">暂未指定</option></select></label>
+<label>表 100 中额外的 /32<select id="trialRule"><option value="none">不添加</option><option value="throw">throw</option><option value="prohibit">prohibit</option><option value="blackhole">blackhole</option></select></label>
+</div>
+<div class="decide" aria-live="polite"><ol id="lookupSteps"></ol><b id="routeResult"></b></div>
+</div>

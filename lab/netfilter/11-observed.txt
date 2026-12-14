@@ -1,0 +1,41 @@
+net.netfilter.nf_conntrack_tcp_loose = 1
+net.netfilter.nf_conntrack_tcp_timeout_established = 432000
+local ('192.0.2.10', 39972) peer ('198.51.100.20', 8000)
+Press Enter to send HTTP GET > State Recv-Q Send-Q Local Address:Port   Peer Address:Port
+ESTAB 0      0         192.0.2.10:39972 198.51.100.20:8000
+State Recv-Q Send-Q Local Address:Port Peer Address:Port
+State Recv-Q Send-Q Local Address:Port Peer Address:Port
+ESTAB 0      0      198.51.100.20:8000   192.0.2.10:39972
+tcp      6 431997 ESTABLISHED src=192.0.2.10 dst=198.51.100.20 sport=39972 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=39972 [ASSURED] mark=0 use=1
+tcp      6 115 TIME_WAIT src=192.0.2.10 dst=198.51.100.20 sport=43106 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=43106 [ASSURED] mark=0 use=1
+conntrack v1.4.8 (conntrack-tools): 2 flow entries have been shown.
+Chain FORWARD (policy ACCEPT 3 packets, 172 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+       1       60            all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate NEW
+HTTP/1.0 200 OK
+tcp      6 119 TIME_WAIT src=192.0.2.10 dst=198.51.100.20 sport=39972 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=39972 [ASSURED] mark=0 use=1
+tcp      6 115 TIME_WAIT src=192.0.2.10 dst=198.51.100.20 sport=43106 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=43106 [ASSURED] mark=0 use=1
+conntrack v1.4.8 (conntrack-tools): 2 flow entries have been shown.
+#11-IDLE
+net.netfilter.nf_conntrack_tcp_timeout_established = 5
+local ('192.0.2.10', 39978) peer ('198.51.100.20', 8000)
+Press Enter to send HTTP GET > State Recv-Q Send-Q Local Address:Port   Peer Address:Port
+ESTAB 0      0         192.0.2.10:39978 198.51.100.20:8000
+tcp      6 116 TIME_WAIT src=192.0.2.10 dst=198.51.100.20 sport=39972 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=39972 [ASSURED] mark=0 use=1
+tcp      6 112 TIME_WAIT src=192.0.2.10 dst=198.51.100.20 sport=43106 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=43106 [ASSURED] mark=0 use=1
+tcp      6 2 ESTABLISHED src=192.0.2.10 dst=198.51.100.20 sport=39978 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=39978 [ASSURED] mark=0 use=1
+conntrack v1.4.8 (conntrack-tools): 3 flow entries have been shown.
+tcp      6 107 TIME_WAIT src=192.0.2.10 dst=198.51.100.20 sport=39972 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=39972 [ASSURED] mark=0 use=1
+tcp      6 103 TIME_WAIT src=192.0.2.10 dst=198.51.100.20 sport=43106 dport=8000 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=43106 [ASSURED] mark=0 use=1
+conntrack v1.4.8 (conntrack-tools): 2 flow entries have been shown.
+State Recv-Q Send-Q Local Address:Port   Peer Address:Port
+ESTAB 0      0         192.0.2.10:39978 198.51.100.20:8000
+State Recv-Q Send-Q Local Address:Port Peer Address:Port
+ESTAB 0      0      198.51.100.20:8000   192.0.2.10:39978
+Chain FORWARD (policy ACCEPT 15 packets, 969 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+       2      120            all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate NEW
+HTTP/1.0 200 OK
+Chain FORWARD (policy ACCEPT 24 packets, 1594 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+       3      201            all  --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate NEW

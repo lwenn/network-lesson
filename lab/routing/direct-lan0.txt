@@ -1,0 +1,5 @@
+2026-12-13 09:01:51.880200 76:4c:a8:51:62:87 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Request who-has 198.51.100.20 tell 192.0.2.10, length 28
+2026-12-13 09:01:52.908061 76:4c:a8:51:62:87 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Request who-has 198.51.100.20 tell 192.0.2.10, length 28
+2026-12-13 09:01:53.932066 76:4c:a8:51:62:87 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Request who-has 198.51.100.20 tell 192.0.2.10, length 28
+2026-12-13 09:01:54.636354 c6:77:11:b5:07:47 > 76:4c:a8:51:62:87, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Request who-has 192.0.2.10 tell 192.0.2.1, length 28
+2026-12-13 09:01:54.636736 76:4c:a8:51:62:87 > c6:77:11:b5:07:47, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Reply 192.0.2.10 is-at 76:4c:a8:51:62:87, length 28

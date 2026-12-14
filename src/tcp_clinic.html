@@ -1,0 +1,11 @@
+<div class="walk clinic">
+<h4 id="tcpClinic">先看证据，再选第一项检查</h4>
+<div class="settings">
+<label>选择十秒样本<select id="clinicCase"><option value="0">甲　建连不稳定</option><option value="1">乙　服务偶发拒绝</option><option value="2">丙　响应中断</option><option value="3">丁　只有新连接失败</option></select></label>
+<label class="toggle"><input type="checkbox" id="clinicExtra">加入第二处观察结果</label>
+</div>
+<p id="clinicClue" aria-live="polite"></p>
+<div class="settings"><label>最先检查哪里<select id="clinicChoice"><option value="">请选择</option><option value="wire">握手与回程</option><option value="worker">监听队列与工作进程</option><option value="peer">客户端读取与窗口</option><option value="edge">网关连接跟踪</option><option value="host">服务端接收路径与应用</option></select></label><button type="button" id="clinicCheck" class="primary">核对判断</button></div>
+<div id="clinicExplain" role="status">可以先做一次判断，再勾选第二处观察结果。</div>
+<p class="caption">仅用离线样本。切换条件后，请重新判断哪项证据适用于这条连接。</p>
+</div>

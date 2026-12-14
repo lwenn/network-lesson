@@ -1,0 +1,56 @@
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+LISTEN 0      5      198.51.100.20:8000      0.0.0.0:*
+network lab ok
+curl: (28) Connection timed out after 853 milliseconds
+table inet nl_list {
+	set service {
+		type inet_service
+		elements = { 8000, 8001 }
+	}
+
+	chain observe {
+		type filter hook forward priority filter - 5; policy accept;
+		iifname "lan0" ip daddr 198.51.100.20 tcp dport @service counter packets 8 bytes 514
+		iifname "lan0" ip daddr 198.51.100.20 tcp dport vmap { 8000 : jump web, 8001 : jump other }
+	}
+
+	chain web {
+		counter packets 7 bytes 454 return
+	}
+
+	chain other {
+		counter packets 1 bytes 60 return
+	}
+}
+curl: (28) Connection timed out after 853 milliseconds
+network lab ok
+network lab ok
+table inet nl_filter {
+	chain transit { # handle 1
+		type filter hook forward priority filter; policy drop;
+		ct state invalid counter packets 0 bytes 0 drop # handle 3
+		ct state established,related counter packets 33 bytes 2366 accept # handle 4
+		iifname "lan0" oifname "srv0" ip saddr @clients ip daddr 198.51.100.20 tcp dport 8000 ct state new counter packets 3 bytes 180 accept # handle 5
+		counter packets 2 bytes 120 # handle 6
+	}
+}
+network lab ok
+curl: (28) Connection timed out after 854 milliseconds
+trace id 4856ebb2 ip nl_trace choose packet: iif "lan0" ether saddr ce:f8:5a:09:96:7a ether daddr 06:a8:68:c1:82:78 ip saddr 192.0.2.10 ip daddr 192.0.2.1 ip dscp cs0 ip ecn not-ect ip ttl 64 ip id 9676 ip length 60 tcp sport 41294 tcp dport 8080 tcp flags == syn tcp window 64240
+trace id 4856ebb2 ip nl_trace choose rule iifname "lan0" ip saddr 192.0.2.10 ip daddr 192.0.2.1 tcp dport 8080 tcp flags & (syn | ack) == syn meta nftrace set 1 (verdict continue)
+trace id 4856ebb2 ip nl_trace choose policy accept
+trace id 4856ebb2 ip nl_nat pre packet: iif "lan0" ether saddr ce:f8:5a:09:96:7a ether daddr 06:a8:68:c1:82:78 ip saddr 192.0.2.10 ip daddr 192.0.2.1 ip dscp cs0 ip ecn not-ect ip ttl 64 ip id 9676 ip length 60 tcp sport 41294 tcp dport 8080 tcp flags == syn tcp window 64240
+trace id 4856ebb2 ip nl_nat pre rule iifname "lan0" ip daddr 192.0.2.1 tcp dport 8080 counter packets 0 bytes 0 dnat to 198.51.100.20:8000 (verdict accept)
+trace id 4856ebb2 inet nl_gate check_forward packet: iif "lan0" oif "srv0" ether saddr ce:f8:5a:09:96:7a ether daddr 06:a8:68:c1:82:78 ip saddr 192.0.2.10 ip daddr 198.51.100.20 ip dscp cs0 ip ecn not-ect ip ttl 63 ip id 9676 ip protocol tcp ip length 60 tcp sport 41294 tcp dport 8000 tcp flags == syn tcp window 64240
+trace id 4856ebb2 inet nl_gate check_forward rule iifname "lan0" oifname "srv0" ip saddr 192.0.2.10 ip daddr 198.51.100.20 tcp dport 8000 ct state new ct status dnat ct original ip daddr 192.0.2.1 ct original proto-dst 8080 counter packets 0 bytes 0 accept (verdict accept)
+trace id 4856ebb2 ip nl_nat post packet: iif "lan0" oif "srv0" ether saddr ce:f8:5a:09:96:7a ether daddr 06:a8:68:c1:82:78 ip saddr 192.0.2.10 ip daddr 198.51.100.20 ip dscp cs0 ip ecn not-ect ip ttl 63 ip id 9676 ip length 60 tcp sport 41294 tcp dport 8000 tcp flags == syn tcp window 64240
+trace id 4856ebb2 ip nl_nat post policy accept
+table inet nl_gate {
+	chain check_forward { # handle 1
+		type filter hook forward priority filter; policy drop;
+		ct state invalid counter packets 0 bytes 0 drop # handle 2
+		ct state established,related counter packets 11 bytes 786 accept # handle 3
+		iifname "lan0" oifname "srv0" ip saddr 192.0.2.10 ip daddr 198.51.100.20 tcp dport 8000 ct state new ct status dnat ct original ip daddr 192.0.2.1 ct original proto-dst 8080 counter packets 1 bytes 60 accept # handle 4
+		counter packets 1 bytes 60 # handle 5
+	}
+}

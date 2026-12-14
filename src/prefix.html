@@ -1,0 +1,12 @@
+<div class="walk">
+<h4 id="route-sim">选路推演　给 .190 加一条主机路由</h4>
+<p>本机为 192.168.10.130/26，默认网关为 .129。换一个目标，观察匹配前缀和 ARP 对象。</p>
+<div class="settings">
+<label>目的地址<select id="trialIp"><option value="189">192.168.10.189</option><option value="190" selected>192.168.10.190</option><option value="200">192.168.10.200</option><option value="130">192.168.10.130（本机）</option></select></label>
+<label class="toggle"><input type="checkbox" id="with32">添加 .190/32 经 .129</label>
+</div>
+<div class="decide" aria-live="polite">
+<div class="lineResults"><div>胜出前缀<b id="winner"></b></div><div>需要解析的 IP<b id="askFor"></b></div></div>
+<div id="basis"></div>
+</div>
+</div>

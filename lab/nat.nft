@@ -1,0 +1,10 @@
+table ip nl_nat {
+    chain pre {
+        type nat hook prerouting priority dstnat; policy accept;
+        iifname "lan0" ip daddr 192.0.2.1 tcp dport 8080 \
+            counter dnat to 198.51.100.20:8000
+    }
+    chain post {
+        type nat hook postrouting priority srcnat; policy accept;
+    }
+}

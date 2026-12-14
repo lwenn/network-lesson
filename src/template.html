@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linux 网络原理与实战 · 第一至二十章</title>
+<meta name="description" content="从 ARP、TCP、路由和 Netfilter 到多出口、虚拟网络、Docker、Kubernetes 与性能排查。六个阶段、20 章 Linux 网络讲义、实验与练习。">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23057872'/%3E%3Cpath d='M7 10l7 6-7 6m9 0h9' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{if(localStorage.getItem("linux-reader-theme")==="dark")document.documentElement.classList.add("dark")}catch{}</script>
+</head>
+<body>
+<a class="skip" href="#p1">跳至正文</a>
+<header><div class="bar">
+<button id="menu" aria-label="展开目录" aria-controls="sidebar" aria-expanded="false">ICON(menu)</button>
+<a href="#p1" class="brand"><svg viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="currentColor"/><g stroke="#75ebd0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 28h8a8 8 0 0 0 8-8v-6M11 11l5 5-5 5" stroke="#fff"/><circle cx="28" cy="11" r="3"/><circle cx="28" cy="28" r="3"/><path d="M26 19v6"/></g></svg>Linux 网络笔记</a>
+<div class="tools">
+<button class="search" id="openSearch" aria-label="搜索讲义">ICON(search)<span>搜索章节或命令</span><kbd>Ctrl K</kbd></button>
+<button id="theme" title="切换明暗主题" aria-label="切换明暗主题">ICON(moon)ICON(sun)</button>
+<details id="downloads"><summary>ICON(download)<span>下载资料</span>ICON(down)</summary>
+<div class="drop">
+<!-- STUDY_ARCHIVE -->
+<a id="downloadTcp" download="linux-network-tcp-sysctl.pdf" href="downloads/linux-network-tcp-sysctl.pdf">ICON(book)<span><b>TCP 防护与内核参数 PDF</b><small>6.4 与附录 A · 16 页</small></span></a>
+<a download href="downloads/lab.zip" data-file="lab">ICON(lab)<span><b>实验文件</b><small>ZIP · 脚本、配置、抓包与说明</small></span></a>
+<a id="download17" download="linux-network-kubernetes.pdf" href="downloads/linux-network-kubernetes.pdf">ICON(book)<span><b>第十七章 PDF</b><small>Kubernetes 网络 · 48 页</small></span></a>
+<a download href="downloads/linux-network-netfilter.pdf" data-file="netfilter">ICON(book)<span><b>第三阶段精讲 PDF</b><small>第 9 至 13 章与附录 A · 78 页</small></span></a>
+<a download href="downloads/linux-network-routing.pdf" data-file="routing">ICON(book)<span><b>第三章精讲 PDF</b><small>路由与转发 · 20 页</small></span></a>
+<a download href="downloads/{{NAME}}.pdf" data-file="pdf">ICON(book)<span><b>全书 PDF</b><small>227 页 · 含可填写的选路练习</small></span></a>
+<a download href="downloads/linux-network-14-20.pdf" data-file="advance">ICON(book)<span><b>下册 PDF</b><small>第 14 至 20 章 · 84 页</small></span></a>
+<a download href="downloads/{{NAME}}.docx" data-file="docx">ICON(file)<span><b>Word 编辑版</b><small>适合补充个人笔记</small></span></a>
+</div></details>
+</div></div><div id="progress"></div></header>
+<div id="veil" hidden></div>
+<div class="layout">
+<aside id="sidebar"><div class="navhead"><b>学习目录</b><button id="closeMenu" aria-label="关闭目录">ICON(close)</button></div>
+<div class="volumes"><a href="#p2">上册 1–13</a><a href="#p60">下册 14–20</a></div>
+<nav id="nav" aria-label="学习目录">{{NAV}}</nav></aside>
+<main id="book">{{CONTENTS}}</main>
+<aside id="rail" aria-label="页内导航"><div class="current"><b>页内要点</b><span id="position">01 / 227</span></div>
+<nav id="local" aria-label="页内要点"></nav>
+<div id="pager"><a id="prev" href="#p1">ICON(back)上一页</a><a id="next" href="#p2">下一页ICON(arrow)</a></div>
+<div class="shortcuts"><b>学习工具</b><a id="exercise" href="#p49">ICON(edit)<span>分章练习</span>ICON(upRight)</a><a id="labIndex" href="#p57">ICON(lab)<span>实验环境搭建</span>ICON(upRight)</a><a id="refIndex" href="#p59">ICON(file)<span>参考资料</span>ICON(upRight)</a></div>
+</aside>
+</div>
+<button id="top" aria-label="返回顶部" hidden>ICON(top)</button>
+<dialog id="find" aria-label="搜索讲义"><div class="query">ICON(search)<input id="q" type="search" placeholder="搜索章节、命令或 IP 地址" aria-label="搜索关键词" autocomplete="off"><button class="close" aria-label="关闭搜索">ICON(close)</button></div><div id="summary" role="status"></div><div id="results"></div></dialog>
+<dialog id="view" aria-label="图示大图"><div><b id="figureTitle"></b><button class="close" aria-label="关闭大图">ICON(close)</button></div><div id="canvas"><img alt=""></div></dialog>
+<script src="assets/data.js"></script>
+<script src="assets/reader.js"></script>
+</body></html>

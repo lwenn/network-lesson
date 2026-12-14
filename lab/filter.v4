@@ -1,0 +1,11 @@
+*filter
+:INPUT ACCEPT [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT ACCEPT [0:0]
+:WEB_IN - [0:0]
+-A FORWARD -m conntrack --ctstate INVALID -j DROP
+-A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+-A FORWARD -i lan0 -o srv0 -s 192.0.2.10/32 -j WEB_IN
+-A WEB_IN -p tcp -d 198.51.100.20 --dport 8000 -m conntrack --ctstate NEW -j ACCEPT
+-A WEB_IN -j RETURN
+COMMIT

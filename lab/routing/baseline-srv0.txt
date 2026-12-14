@@ -1,0 +1,6 @@
+2026-12-13 09:01:49.266333 6e:27:11:fe:1b:19 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Request who-has 198.51.100.20 tell 198.51.100.1, length 28
+2026-12-13 09:01:49.266482 ea:79:6b:1b:87:09 > 6e:27:11:fe:1b:19, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Reply 198.51.100.20 is-at ea:79:6b:1b:87:09, length 28
+2026-12-13 09:01:49.266554 6e:27:11:fe:1b:19 > ea:79:6b:1b:87:09, ethertype IPv4 (0x0800), length 98: (tos 0x0, ttl 63, id 56872, offset 0, flags [DF], proto ICMP (1), length 84)
+    192.0.2.10 > 198.51.100.20: ICMP echo request, id 493, seq 1, length 64
+2026-12-13 09:01:49.268173 ea:79:6b:1b:87:09 > 6e:27:11:fe:1b:19, ethertype IPv4 (0x0800), length 98: (tos 0x0, ttl 64, id 19986, offset 0, flags [none], proto ICMP (1), length 84)
+    198.51.100.20 > 192.0.2.10: ICMP echo reply, id 493, seq 1, length 64

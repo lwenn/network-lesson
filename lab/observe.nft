@@ -1,0 +1,14 @@
+table inet nl_watch {
+    chain before_route {
+        type filter hook prerouting priority -150; policy accept;
+        iifname "lan0" tcp dport 8000 counter
+    }
+    chain local_in {
+        type filter hook input priority 0; policy accept;
+        iifname "lan0" tcp dport 8000 counter
+    }
+    chain transit {
+        type filter hook forward priority 0; policy accept;
+        iifname "lan0" tcp dport 8000 counter
+    }
+}

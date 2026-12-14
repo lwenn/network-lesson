@@ -1,0 +1,264 @@
+@@197
+
+应用仍然连接 10.96.0.8:8080。若用 Cilium 管理网络，负责选后端、做转发、判断策略的程序可以运行在不同内核位置。先找到当前集群启用了哪些能力，再解释抓包。
+
+#从 Kubernetes 对象到 BPF Map
+
+Cilium Agent 接收端点、服务、策略等变化，为本节点维护内核程序和数据。Operator 处理部分集群级协调工作，例如特定 IPAM 模式下的资源管理。BPF Map 是程序可查询的键值结构，允许用户态更新服务后端等信息，无须为每条连接重新加载程序。
+
+%kbpf|状态从控制面同步到 Map。连接级和包级程序在不同时间处理数据，具体挂载点取决于版本与配置。
+
+#程序可以在哪些位置执行
+
+|114
+位置|能看到的对象与常见用途
+cgroup Socket|处理 connect 等操作，可能在生成首个 TCP 包前选定后端。
+TC 或 TCX|在相关设备处理报文，执行策略、地址转换和重定向。
+XDP|在较早的收包路径运行。可用于部分外部负载均衡加速，需满足设备与配置条件。
+
+#先锁定观察节点
+
+>kubectl -n kube-system get pods -l k8s-app=cilium -o wide
+kubectl -n kube-system exec AGENT -- cilium-dbg status --verbose
+kubectl -n kube-system exec AGENT -- cilium-dbg endpoint list
+
+用源节点的实际代理 Pod 名代替 AGENT。先记录版本、路由模式、KubeProxyReplacement、设备和端点清单。某些托管方案隐藏代理或使用其他命名，不能把未查到进程直接等同于未启用 eBPF。
+
+~https://docs.cilium.io/en/stable/overview/intro/ Cilium 官方文档    组件与 eBPF 架构
+
+@@198
+
+选择后端和抵达后端是可分开配置的两个问题。即使两套集群都启用 eBPF 服务转发，一套可以使用隧道，另一套也可以直接路由 Pod 地址。
+
+#封装与原生路由
+
+%koverlay|比较远端 Pod 的两种交付方式。底层至少需要能够把包送到对端节点或相应下一跳。
+
+隧道模式查出远端 Pod 所在的节点，把原始包封进外层 UDP 包。中间设备使用外层地址寻找隧道端点。原生路由则要求底层有能力将目标 Pod IP 送到正确节点，可能借助 VPC、静态路由或动态发布。启用原生路由本身不会让上游自动获得缺失的前缀。
+
+#检查外层、内层和 MTU
+
+>ip -d link show type vxlan
+ip -d link show type geneve
+ip route get 10.244.2.20
+sudo tcpdump -nni eth0 'udp port 8472 or udp port 6081'
+
+上游 Cilium 常见默认值为 VXLAN 8472、Geneve 6081，均可受配置影响。下一页的独立 VXLAN 实验明确使用 4789。抓包前读取实际隧道信息，若使用加密，物理口可见的最外层还可能不同。
+
+#区分 TKE 的两项能力
+
+TKE 的 Cilium-Overlay 文档面向分布式云的第三方注册节点场景，描述的是 VXLAN 连通方案。TKE Dataplane V2 文档重点说明 eBPF 如何处理东西向 Service 和网络策略。使用其中一个产品名不能直接推出另一个功能已经启用。
+
+~https://docs.cilium.io/en/stable/network/concepts/routing/ Cilium 官方文档    隧道与 Native Routing
+~77964 腾讯云官方文档    Cilium-Overlay 适用条件
+~113227 腾讯云官方文档    Dataplane V2 的处理位置和能力
+
+@@199 用 VXLAN 验证 MTU 与封装开销
+
+这个实验使用 Linux 原生 VXLAN，无需安装 Cilium。外层节点为 192.0.2.10 和 198.51.100.20，内层为 10.42.0.10 和 10.42.0.20。隧道标识 VNI 取 42。
+
+%vx|外层 IPv4 无选项，内层以太网无 VLAN 时，底层 IP MTU 1500 留给内层 IP 的空间为 1450。
+
+#用字节数预测上限
+
+1500 减去外层 IPv4 20、UDP 8、VXLAN 8、内层以太网头 14，剩 1450。内层 IPv4 的 ping 再减 20 和 ICMP 的 8，最大负载为 1422。外层以太网头位于底层 IP 包之外，无须重复扣除。
+
+#从独立实验虚拟机抓两层报文
+
+先确认没有同名 nl-c、nl-r、nl-s 空间。进入 lab 目录，在第一个终端搭建拓扑。每个新终端都要执行 source ./env.sh。
+
+>sudo bash vxlan.sh
+source ./env.sh
+lab_client ping -c 1 198.51.100.20
+lab_client ip -d link show vx42
+lab_client bridge fdb show dev vx42
+
+下列两行分别在两个终端运行。再从第三个终端发包。
+
+>lab_client tcpdump -eni vx42 'arp or icmp'
+lab_router tcpdump -nni lan0 'udp dst port 4789'
+
+>lab_client ping -c 2 10.42.0.20
+lab_client ping -c 1 -M do -s 1422 10.42.0.20
+lab_client ping -c 1 -M do -s 1423 10.42.0.20
+
+第一处看到内层地址，第二处看到外层节点 IP。最后一次超过 vx42 的 MTU，可能在发包端就报错，外层抓不到它。停止抓包，确认空间由本轮实验创建，执行 @sudo bash down.sh@。
+
+!若换成无扩展头的外层 IPv6，额外消耗 20 字节。Geneve 选项、VLAN 和加密也可能改变预算，不能照搬 1450。
+
+@@200
+
+在模块一，源 Pod 的 veth 上应能看到发往 VIP 的 SYN。如果启用了 Socket LB，同一个位置却可能只看到后端。两种情况都能成功访问 web。
+
+#连接发生前就能选后端
+
+TCP 应用调用 connect，传入 VIP 和端口。启用相应套接字钩子后，Cilium 可在这个阶段查找服务并选择后端，内核随后直接向后端构造 SYN。应用仍能使用服务地址接口。UDP 还可能涉及 sendmsg 等路径。
+
+%kcompare|三种处理时机的典型差别。包级程序与抓包钩子的先后要根据实际挂载点确认。
+
+#如何核对服务与后端
+
+>kubectl -n nl-study get svc web -o wide
+kubectl -n nl-study get endpointslices -l kubernetes.io/service-name=web
+kubectl -n kube-system exec AGENT -- cilium-dbg service list
+kubectl -n kube-system exec AGENT -- cilium-dbg bpf lb list
+
+指定源节点上的 Cilium 代理。不同版本的命令可能变化，先检查 --help。核对 VIP、前端端口、协议、后端 IP 和后端端口。列表包含服务只能说明相应的状态存在，还要验证连接是否命中。
+
+#为什么有些 Pod 仍能看到 VIP
+
+某些需要服务网格代理接管的环境，会配置 socketLB.hostNamespaceOnly，只在主机网络空间进行套接字级负载均衡。Pod 内的请求可能保留 VIP 到后续包级处理。先核对实际配置，再根据这一差异选择抓包位置。
+
+!迁移现有集群涉及连接状态和服务可用性。本实验只读，不删除 kube-proxy 或更改接管设置。
+
+~https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/ Cilium 官方文档    kube-proxy 替代与 Socket LB
+
+@@201 用三组证据验证 Service 转发
+
+在测试集群中重用第 167 页的 web 和 probe。若实验对象已清理，先按原步骤重新创建。对照三个问题，API 希望把流量送到哪里，节点目前知道什么，数据包实际上去了哪里。
+
+#对照三个状态
+
+|107 172
+证据|在正常示例中看到什么|不一致时怎么做
+服务与切片|VIP 10.96.0.8:8080 后面有 10.244.2.20:80。|端口或选择器错，先修正资源定义。检查后端就绪时间。
+源节点代理|Service 与负载均衡 Map 中都有前端和可用后端。|和另一节点对比，再查版本、代理同步错误及更新时差。
+后端 Pod|在 80 上收到客户端 SYN，发出 SYN+ACK。|未见 SYN 时沿路径回溯，见到回复时继续查返回方向。
+
+#连接跟踪应该去哪里查
+
+Linux nf_conntrack 与 Cilium 的 BPF 连接跟踪表是不同的观察对象。不同模式可能用到其中一套或两套。Linux 表里没有以 VIP 为原始目的的记录，不能证明应用没调用 connect。先确定改写时点，再在相应位置按实际元组检索。
+
+>kubectl -n kube-system exec AGENT -- cilium-dbg bpf ct list --help
+kubectl -n kube-system exec AGENT -- cilium-dbg bpf ipcache list
+kubectl -n nl-study exec probe -- wget -T 3 -qO- http://web:8080/
+
+#练习　只有一个节点在访问旧后端
+
+切片已将后端 .20 改为 .21。探针显示同一进程连续三次请求都到 .20。先新建一个客户端进程。若它已访问 .21，优先检查原进程是否复用连接。若仍去 .20，核对源节点代理的前端与后端记录，并在服务端确认新连接的源端口。
+
+!若同时启用了服务网格，代理自己的连接池也可能复用后端。先确定是否同一条 TCP 连接，再将结果归因于路由或负载均衡。完成后可继续策略实验。
+
+@@202
+
+web 的地址不变，两个客户端都能解析它。现在仅允许 role=reader 的 Pod 访问 web。这个实验用标准 Kubernetes NetworkPolicy，要求集群网络实现支持并执行策略。
+
+#先确定被保护的一端
+
+顶层 podSelector 选择 app=nl-web 的目标 Pod，Ingress 限制进入目标的连接。from 中单独的 podSelector 选择同命名空间的来源。若来源也被 Egress 策略隔离，还要满足来源的出站许可。标准策略中同方向的允许范围取并集。
+
+#做一次有对照的实验
+
+沿用第 167 页对象。若已清理就重新创建。进入 lab 目录，确认仅有本次的专用命名空间和资源，且没有其他策略影响基准。先查看文件，再从两类客户端测试。
+
+>lab_kube() { kubectl -n nl-study "$@"; }
+lab_kube get pods --show-labels
+lab_kube get networkpolicy
+cat cluster/allow.yaml
+lab_kube exec probe -- wget -T 3 -qO- http://web:8080/
+lab_kube exec other -- wget -T 3 -qO- http://web:8080/
+
+>lab_kube create -f cluster/allow.yaml
+lab_kube describe networkpolicy web-from-reader
+
+等待策略收敛，重新执行上面两条 wget。使用新的连接，避免旧连接影响结论。本例策略允许的端口是后端实际接收的 TCP 80。
+
+|91 120 94
+客户端|标签|策略前|仅应用本策略后
+probe|role=reader|成功|应成功。
+other|role=other|成功|不应完成 HTTP 请求。
+
+若两者仍成功，先确认标签、其他允许规则、插件是否执行策略。若都失败，分别测试 Pod IP、VIP 与 DNS，再查有无出站限制。要观察拒绝记录时先读第 204 页。
+
+>lab_kube delete -f cluster/allow.yaml
+
+核对两端都恢复后，到第 169 页清理本次资源。API 接受策略清单只说明对象有效，验证必须看实际流量。
+
+@@203 从标签、身份和端口解释一次拒绝
+
+Pod 重新创建后换了 IP，原有访问策略为什么仍然可能生效？Kubernetes 选择器依据标签，Cilium 可以把用于安全决策的标签集合映射为身份，再把身份用于端点策略。
+
+#身份和端点如何对应
+
+端点表示本节点管理的网络接入对象，身份表示用于安全决策的一组属性。不同端点可能共享身份。IP、端点编号、身份编号不应互相代替。查看两类客户端的标签、命名空间、身份和目标策略。
+
+>kubectl -n nl-study get pods -o wide --show-labels
+kubectl -n kube-system exec AGENT -- cilium-dbg endpoint list
+kubectl -n kube-system exec AGENT -- cilium-dbg endpoint get ENDPOINT_ID
+
+分别选择实际承载客户端和后端的代理，使用该节点列出的端点 ID。若一个请求被拒绝，记录拒绝位置、方向、来源与目的身份、协议和端口。身份编号属于当前环境，不要直接移植别处的数字。
+
+#区分三四层策略与七层规则
+
+|113 164
+限制目标|判定依据|如何验证
+哪些工作负载|源与目的身份或地址范围|保持端口不变，只换 role 标签不同的客户端。
+哪个端口|协议和端口|确认目标监听端口、服务映射和判决中的端口。
+哪个 HTTP 操作|实现支持的七层解析或代理|同一来源与端口，比较两条允许范围不同的路径。
+
+标准 NetworkPolicy 无法直接按 HTTP 方法放行。Cilium 扩展策略可以在具备相应代理和协议可见性时做七层判断。若 TLS 在应用内终止，链路上只有密文，不能假设观测工具能读到路径。
+
+#为什么 DNS 也会受影响
+
+若限制客户端出站，除了业务端口还要考虑 DNS 解析器、UDP 和 TCP 53，以及集群实际的本地 DNS 缓存路径。若名称失败而 IP 成功，先查 DNS 流量的策略判决。
+
+~https://kubernetes.io/zh-cn/docs/concepts/services-networking/network-policies/ Kubernetes 官方文档    网络策略选择器与方向
+~https://docs.cilium.io/en/stable/security/policy/intro/ Cilium 官方文档    策略与执行模式
+
+@@204
+
+Hubble 将一次通信表示成带有时间、端点、协议和判决的流事件。用它回答具体问题，例如发往 web 的 TCP 80 在哪个方向被拒绝。先确认观察范围，再解释查询结果。
+
+#在故障窗口收集事件
+
+使用已启用 Hubble 的测试集群。下列命令假设本地 Hubble CLI 已连接授权的 Relay，且示例名称与第 202 页一致。若只查询单个代理，本地视角可能看不见另一个节点发生的事件。
+
+>hubble status
+hubble observe --since 3m --pod nl-study/web
+hubble observe --since 3m --pod nl-study/other --verdict DROPPED
+
+若有目标节点代理的只读权限，也可在故障窗口短时运行下面的命令，随后从 other 发起一次新连接，用 Ctrl+C 结束。仅采集自己实验的流量，避免记录不相关的业务内容。
+
+>kubectl -n kube-system exec AGENT -- cilium-dbg monitor --type drop
+
+#先读证据，再给解释
+
+下面三行是整理后的教学事件。第一行表示解析得到应答，第二行只代表该观察点允许了包。第三行给出了丢弃方向和原因。
+
+>10:02:01  other -> dns      UDP/53  response OK
+10:02:02  other -> web      TCP/80  SYN  FORWARDED  source
+10:02:02  other -> web      TCP/80  SYN  DROPPED    ingress policy
+
+优先对照 web 上生效的入口策略和 other 的身份。若探针对照组成功，更能缩小范围。看不到第三行时，也可能是时间窗口不对、事件被覆盖、过滤器不匹配或没有相应可见性，不能立即判定网络正常。
+
+#把证据保存成可复查的记录
+
+记下时间窗口、节点、请求方式、新连接源端口、预期后端、最后一个有证据的观察点、下一步验证与恢复结果。实验结束后撤销第 202 页策略，按第 169 页清理应用。
+
+~https://docs.cilium.io/en/stable/observability/hubble/hubble-cli/ Hubble 官方文档    CLI 观测
+~https://docs.cilium.io/en/stable/operations/troubleshooting/ Cilium 官方文档    服务、端点和丢包排查
+
+@@205 综合练习与逐题解析
+
+每题先写出首个检查位置、预期证据和一个可能推翻自己判断的结果。各题相互独立，所用地址沿用对应模块。可以先遮住下半页。
+
+#四种现象分别该查哪里
+
+|65
+编号|已知现象
+17E|节点本机访问 VIP 正常，同节点普通 Pod 访问失败。两次请求在节点上首先进入同一条 nat 内置链吗？先比较哪两项？
+17F|节点 A 的规则仍有 512 到 .22 查 main，1536 从 .21 查 2003。main 中 .22/32 指向 vb。A 访问同节点 B 从哪里出去？删去该 /32 后呢？
+17G|节点 A 的 main 里只有本地 PodCIDR 和默认路由。B 收到请求且在 eth0 发出回复，A 未见回复。云端只查哪一条前缀最有价值？
+17H|应用日志写着 VIP，veth 上首个 SYN 却发往后端。服务正常，Linux 连接跟踪里没有以 VIP 为原目的的记录。哪两项证据能验证一种解释？
+
+#逐题分析
+
+**17E**　节点进程从 OUTPUT 进入，普通 Pod 流量在节点通常从 PREROUTING 进入。比较两处到 KUBE-SERVICES 的跳转、命中增量及后续转发策略。若源节点使用 Socket LB，应改查实际挂载点。
+
+**17F**　512 先命中，main 的 /32 使包从 vb 交付。若删掉 /32 而主表默认仍经 eth0，查表依然成功，通常不会继续落到 1536。核对 @ip route get 10.0.8.22 from 10.0.8.21 iif va@。
+
+**17G**　优先查返回 A 的 10.244.1.0/24 是否指向 10.0.1.11。若记录正确，还需查回程安全策略、抓包接口与实际地址。主表没有远端前缀本身不构成故障。
+
+**17H**　核对源节点 Cilium 的套接字负载均衡配置与服务后端映射。若未启用套接字改写，再查应用是否先由本地代理代连，以及抓包点是否位于其他改写之后。
+
+!第 221 页还有隧道 MTU、端口映射和网络策略练习。回到第 158 页可以按模块复习。

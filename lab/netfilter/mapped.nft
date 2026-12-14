@@ -1,0 +1,12 @@
+table inet nl_gate {
+    chain check_forward {
+        type filter hook forward priority filter; policy drop;
+        ct state invalid counter drop
+        ct state established,related counter accept
+        iifname "lan0" oifname "srv0" ip saddr 192.0.2.10 \
+            ip daddr 198.51.100.20 tcp dport 8000 ct state new \
+            ct status dnat ct original ip daddr 192.0.2.1 \
+            ct original proto-dst 8080 counter accept
+        counter
+    }
+}

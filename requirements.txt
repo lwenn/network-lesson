@@ -1,0 +1,5 @@
+# Reading and local hosting require no pip packages. This list is for full publishing.
+-r requirements-web.txt
+PyMuPDF>=1.26.6,<1.27
+reportlab>=4.4,<5
+pypdf>=6.0,<7

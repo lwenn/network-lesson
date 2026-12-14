@@ -1,0 +1,2 @@
+2026-12-13 09:01:54.636473 ea:79:6b:1b:87:09 > 6e:27:11:fe:1b:19, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Request who-has 198.51.100.1 tell 198.51.100.20, length 28
+2026-12-13 09:01:54.636770 6e:27:11:fe:1b:19 > ea:79:6b:1b:87:09, ethertype ARP (0x0806), length 42: Ethernet (len 6), IPv4 (len 4), Reply 198.51.100.1 is-at 6e:27:11:fe:1b:19, length 28

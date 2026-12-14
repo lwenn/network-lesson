@@ -1,0 +1,14 @@
+table inet nl_filter {
+    set clients {
+        type ipv4_addr
+        elements = { 192.0.2.10 }
+    }
+    chain transit {
+        type filter hook forward priority filter; policy drop;
+        ct state invalid counter drop
+        ct state established,related counter accept
+        iifname "lan0" oifname "srv0" ip saddr @clients \
+            ip daddr 198.51.100.20 tcp dport 8000 ct state new counter accept
+        counter
+    }
+}

@@ -1,0 +1,2 @@
+2026-12-13 09:01:56.765214 76:4c:a8:51:62:87 > c6:77:11:b5:07:47, ethertype IPv4 (0x0800), length 98: (tos 0x0, ttl 64, id 61085, offset 0, flags [DF], proto ICMP (1), length 84)
+    192.0.2.10 > 198.51.100.20: ICMP echo request, id 541, seq 1, length 64

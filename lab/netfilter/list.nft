@@ -1,0 +1,17 @@
+table inet nl_list {
+    set service {
+        type inet_service
+        elements = { 8000, 8001 }
+    }
+    chain observe {
+        type filter hook forward priority -5; policy accept;
+        iifname "lan0" ip daddr 198.51.100.20 tcp dport @service counter
+        iifname "lan0" ip daddr 198.51.100.20 tcp dport vmap { 8000 : jump web, 8001 : jump other }
+    }
+    chain web {
+        counter return
+    }
+    chain other {
+        counter return
+    }
+}

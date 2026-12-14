@@ -1,0 +1,19 @@
+table ip nl_hops {
+    chain pre {
+        type filter hook prerouting priority -150; policy accept;
+        iifname "lan0" icmp type echo-request counter
+    }
+    chain pass {
+        type filter hook forward priority 0; policy accept;
+        iifname "lan0" icmp type echo-request counter
+    }
+    chain out {
+        type filter hook output priority 0; policy accept;
+        icmp type time-exceeded counter
+    }
+    chain post {
+        type filter hook postrouting priority 110; policy accept;
+        oifname "lan0" icmp type time-exceeded counter
+        oifname "srv0" icmp type echo-request counter
+    }
+}

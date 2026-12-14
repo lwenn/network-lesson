@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第二阶段补讲提纲 · Linux 网络原理与实战</title>
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:24px;--bg:#fff;--navy:#122f43;--text:#29485c;--dim:#536e7b;--teal:#006b65;--line:#d6e2e6;--accent:#e9f6f3}
+body{font:16px/1.85 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;margin:0 auto;max-width:990px;padding:0 clamp(19px,4vw,54px) 55px;color:var(--text);background:var(--bg);overflow-wrap:anywhere}
+a{font-size:14px;color:var(--teal);text-decoration-thickness:1px;text-underline-offset:4px;font-weight:600}
+a:hover{text-decoration-thickness:2px}header,nav,.rowhead,.more{display:flex;align-items:center;flex-wrap:wrap;gap:8px 22px}
+header,.rowhead{justify-content:space-between}header{padding:22px 0;border-bottom:1px solid var(--line);font-size:15px;font-weight:700;color:var(--navy)}
+h1,h2,h3{line-height:1.5;color:var(--navy)}h1{font-size:clamp(26px,4vw,36px);margin:6px 0 14px}h2{margin:44px 0 15px;font-size:23px}h3{margin:0;font-size:18px}
+.overline{color:var(--teal);margin:38px 0 4px;font-weight:650;font-size:15px}
+p{margin:12px 0}nav{border-block:1px solid var(--line);padding:13px 0;margin-top:24px}
+aside{border-left:3px solid var(--teal);background:var(--accent);margin-top:20px;padding:14px 20px}
+aside p{margin:0 0 8px}.rowhead a{white-space:nowrap}
+article{border-top:1px solid var(--line);padding:17px 0 20px;break-inside:avoid}
+dl{display:grid;grid-template-columns:9em 1fr;gap:6px 14px;margin:10px 0 0}dd,dt{margin:0}
+dt{color:var(--dim);font-size:14px;padding-top:2px}b,strong{font-weight:650;color:var(--teal)}b{font:600 14px ui-monospace,monospace}
+main>section:last-child{border-top:1px solid var(--line);margin-top:32px}
+@media(max-width:640px){dl{display:block}dt{margin-top:10px;color:var(--teal)}body{font-size:15px}h2{font-size:20px}.rowhead{gap:5px 12px}header{font-size:14px}nav{gap:9px 18px}aside{padding:12px 14px}}
+@media(prefers-color-scheme:dark){html{--bg:#11202c;--navy:#f2f7fa;--text:#d8e9ef;--dim:#a7c4cd;--teal:#79e8d6;--line:#344952;--accent:#173d42}}
+@media print{html{--bg:white;--text:black;--dim:#444;--teal:#155249;--accent:white;--navy:black;--line:#ccc}nav,.rowhead a,header a,.more{display:none}body{font-size:11pt;line-height:1.5}h2{break-after:avoid}}
+</style></head>
+<body>
+<header><span>Linux 网络原理与实战</span><a href="../index.html#s5-1">返回第二阶段 →</a></header>
+<main><p class="overline">第二阶段 · 第 5 至 8 章</p>
+<h1>传输层与应用层补讲提纲</h1>
+<p>原版第 5 至 8 章各有三节。建议保留 5.1 至 8.3 已有的节号，将下面的细目放入对应小节。先补 TCP，再补套接字，最后用一次 HTTPS 请求串起应用层。第 4 章的 ICMP 和 PMTU 仍在第一阶段，遇到大包停滞时回查 4.2 和 4.3。</p>
+<aside><p>本次已写入正文的是 6.4 和第 13 章后的附录 A。下表其余内容是下一步补讲建议。8.4 至 8.6 是拟新增小节。</p><div class="more"><a href="../index.html#s6-4">6.4　TCP 攻击与内核防护</a><a href="../index.html#tcpClinic">四组诊断练习</a><a href="../index.html#a-1">附录 A　网络内核参数</a></div></aside>
+<nav aria-label="跳到相关提纲"><a href="#unit1">请求路径</a><a href="#unit2">5　TCP 连接</a><a href="#unit3">6　可靠性与性能</a><a href="#unit4">7　UDP 与套接字</a><a href="#unit5">8　应用访问</a><a href="#unit6">衔接防火墙</a></nav>
+<section id="unit1"><h2>先用同一次访问找出断点</h2>
+<p>沿用实验中的客户端 192.0.2.10、网关和服务器 198.51.100.20。基线为 8000 端口的 HTTP 服务。诊断时分开记下三台主机的观察结果，不把它们画成一个 TCP 状态机。HTTPS、代理和 DNS 缓存示例另列前提，不假设隔离实验里已经有证书、代理或公网 DNS。</p>
+<article><div class="rowhead"><h3>取地址</h3></div><dl>
+<dt>要能回答的问题</dt><dd>应用选了哪个 IP，是否真的发出了 DNS 请求</dd>
+<dt>留下的证据</dt><dd>NSS、缓存、A/AAAA 结果、实际连接地址</dd>
+</dl></article>
+<article><div class="rowhead"><h3>建连接</h3></div><dl>
+<dt>要能回答的问题</dt><dd>谁发了 SYN+ACK，客户端成功时服务器进展到哪步</dd>
+<dt>留下的证据</dt><dd>双端握手、监听队列、accept 时间</dd>
+</dl></article>
+<article><div class="rowhead"><h3>发请求</h3></div><dl>
+<dt>要能回答的问题</dt><dd>写入成功、收到 ACK、应用读走和处理完成相差多远</dd>
+<dt>留下的证据</dt><dd>两端序号轴、队列、服务日志</dd>
+</dl></article>
+<article><div class="rowhead"><h3>等响应</h3></div><dl>
+<dt>要能回答的问题</dt><dd>RTT 增加、重传、零窗口、上游慢怎样区分</dd>
+<dt>留下的证据</dt><dd>字节缺口、窗口通告、重传计时器、首字节时间</dd>
+</dl></article>
+<article><div class="rowhead"><h3>断连接</h3></div><dl>
+<dt>要能回答的问题</dt><dd>谁先发 FIN，谁仍持有文件描述符，网关还记得什么</dd>
+<dt>留下的证据</dt><dd>FIN/RST、两端 ss、网关跟踪条目</dd>
+</dl></article>
+</section>
+<section id="unit2"><h2>第 5 章　TCP 握手和连接关闭</h2>
+<article><div class="rowhead"><h3>5.1 从序号读懂三次握手</h3><a href="../index.html#s5-1">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>SYN、初始序号、ACK、选项</dd>
+<dt>具体补讲内容</dt><dd><b>5.1.1</b> 按两根独立序号轴推演双方的收发能力。<br><b>5.1.2</b> 分开画 SYN、SYN+ACK、第三次 ACK 丢失及恢复。<br><b>5.1.3</b> 从 SYN 读 MSS、窗口缩放方向、SACK 与时间戳，解释 SYN 窗口字段为何不缩放</dd>
+<dt>学完能做的判读</dt><dd>第三个 ACK 丢了，为什么客户端可能已 ESTABLISHED，服务端仍在 SYN_RECV？后续携带 ACK 的数据会怎样？</dd>
+</dl></article>
+<article><div class="rowhead"><h3>5.2 半关闭与连接释放</h3><a href="../index.html#s5-2">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>常见 FIN 顺序与状态</dd>
+<dt>具体补讲内容</dt><dd><b>5.2.1</b> 对照 shutdown(SHUT_WR)、close、EOF、RST。<br><b>5.2.2</b> 最后 ACK 丢失、FIN 重传、同时关闭。<br><b>5.2.3</b> 用进程和 FD 区分 CLOSE_WAIT、仍被持有的 FIN_WAIT_2、孤儿连接与 TIME_WAIT</dd>
+<dt>学完能做的判读</dt><dd>对端停止写入后本端为何还能发送？哪一方应当检查资源释放？</dd>
+</dl></article>
+<article><div class="rowhead"><h3>5.3 抓一次完整的 HTTP 连接</h3><a href="../index.html#s5-3">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>单端抓包和停止监听</dd>
+<dt>具体补讲内容</dt><dd><b>5.3.1</b> 两端和网关对齐同一段数据。<br><b>5.3.2</b> 比较三层转发、DNAT 和 TCP 代理，分别标出 SYN+ACK 的生成者。<br><b>5.3.3</b> 用绝对序号、时间和载荷长度辨认重传与重复采集，解释 GRO/TSO</dd>
+<dt>学完能做的判读</dt><dd>网关出口见到 SYN+ACK 能否证明网关自己建立了 TCP？如何证明存在两条独立连接？</dd>
+</dl></article>
+<p><strong>配套练习</strong>　给出一个有缺行的双向抓包，让读者补齐 seq、ack 和两端状态。随后只改变“谁先关闭”，再画一次状态图。</p>
+</section>
+<section id="unit3"><h2>第 6 章　TCP 可靠性与性能</h2>
+<article><div class="rowhead"><h3>6.1 累计确认与重传</h3><a href="../index.html#s6-1">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>缺段、SACK、RACK 与 RTO 概念</dd>
+<dt>具体补讲内容</dt><dd><b>6.1.1</b> 对照丢包、乱序和 ACK 丢失。<br><b>6.1.2</b> SACK、DSACK、快速重传、RACK、尾丢探测的证据边界。<br><b>6.1.3</b> 用时间线估算 SRTT、RTTVAR、超时退避，讨论为什么抓包工具的重传标注可能误导</dd>
+<dt>学完能做的判读</dt><dd>为什么一条重复 ACK 不能证明发生了丢包？尾段丢失时为什么未必有三个重复 ACK？</dd>
+</dl></article>
+<article><div class="rowhead"><h3>6.2 接收窗口和拥塞窗口</h3><a href="../index.html#s6-2">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>静态窗口算例和 BDP</dd>
+<dt>具体补讲内容</dt><dd><b>6.2.1</b> 对齐字节、段和时间单位。<br><b>6.2.2</b> 零窗口与持续计时器、慢启动、拥塞避免和恢复。<br><b>6.2.3</b> 对比 CUBIC 和 BBR 的信号，结合 ss -ti 的 rtt、mss、cwnd、delivery_rate、rwnd_limited，区分供数不足、接收慢和网络拥塞</dd>
+<dt>学完能做的判读</dt><dd>窗口够大为什么吞吐仍低？抓包中哪个窗口可见，哪个只能在发送端观察？</dd>
+</dl></article>
+<article><div class="rowhead"><h3>6.3 区分保活和业务超时</h3><a href="../index.html#s6-3">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>各种超时的定义</dd>
+<dt>具体补讲内容</dt><dd><b>6.3.1</b> 并排画 connect、重传、TCP_USER_TIMEOUT、Keepalive、应用截止时间和 NAT 空闲计时器。<br><b>6.3.2</b> 对照无在途数据、存在未确认数据、对端通告零窗口。<br><b>6.3.3</b> 复盘空闲连接池首次请求失败</dd>
+<dt>学完能做的判读</dt><dd>为什么 TCP 探测成功却没有 HTTP 响应？谁先放弃，谁还保留状态？</dd>
+</dl></article>
+<article><div class="rowhead"><h3>6.4 从 TCP 攻击理解内核防护</h3><a href="../index.html#s6-4">阅读专题 →</a></div><dl>
+<dt>原版到哪里</dt><dd>本次新增</dd>
+<dt>具体补讲内容</dt><dd><b>6.4.1</b> SYN Flood。<br><b>6.4.2</b> 完整握手与慢请求。<br><b>6.4.3</b> 异常 RST 和 ACK。<br><b>6.4.4</b> 慢读、零窗口与内存。<br><b>6.4.5</b> 短连接与状态回收。<br><b>6.4.6</b> 网关跟踪表压力。<br><b>6.4.7</b> 对照诊断练习</dd>
+<dt>学完能做的判读</dt><dd>每个案例都要说清资源归属、协议反应、另一种解释、观测手段、参数的边界和误调代价</dd>
+</dl></article>
+<p><strong>配套练习</strong>　给三份同样表现为“服务变慢”的样本。分别改变回程时延、应用读速和请求处理时间。先用时间线解释，再选命令验证。攻击场景使用离线样本，不发起压力流量。</p>
+</section>
+<section id="unit4"><h2>第 7 章　UDP 与套接字</h2>
+<article><div class="rowhead"><h3>7.1 UDP 数据报</h3><a href="../index.html#s7-1">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>保留边界与截断</dd>
+<dt>具体补讲内容</dt><dd><b>7.1.1</b> 连接型 UDP 的对端选择，ICMP 差错和错误队列。<br><b>7.1.2</b> 对比 recvmsg 的 MSG_TRUNC、内核接收队列丢包、分片重组失败和链路丢包。<br><b>7.1.3</b> 用 UdpInErrors、UdpRcvbufErrors、ss -um 和应用序号缩小范围</dd>
+<dt>学完能做的判读</dt><dd>网卡见包而应用缺数据，为什么加大单次读取长度可能没有效果？</dd>
+</dl></article>
+<article><div class="rowhead"><h3>7.2 套接字与端口</h3><a href="../index.html#s7-2">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>监听地址和基本调用</dd>
+<dt>具体补讲内容</dt><dd><b>7.2.1</b> socket、bind、listen、connect、accept 与每个 FD 的寿命。<br><b>7.2.2</b> 区分端口绑定与四元组，临时端口和保留端口、SO_REUSEADDR 与 SO_REUSEPORT。<br><b>7.2.3</b> 非阻塞 connect、EINPROGRESS、SO_ERROR，短读、短写和消息分帧</dd>
+<dt>学完能做的判读</dt><dd>为什么监听端口能接多个连接？可写事件为何不足以说明 connect 成功？</dd>
+</dl></article>
+<article><div class="rowhead"><h3>7.3 用 ss 分清排队</h3><a href="../index.html#s7-3">现有讲义 →</a></div><dl>
+<dt>原版到哪里</dt><dd>LISTEN 和 ESTAB 两种队列单位</dd>
+<dt>具体补讲内容</dt><dd><b>7.3.1</b> 画出请求状态、已完成队列、已接收套接字和用户态工作池。<br><b>7.3.2</b> 关联 backlog、somaxconn、FD、CPU 和 accept 速率。<br><b>7.3.3</b> 读一行 ss -tinm，解释 Send-Q、Recv-Q、skmem 和监听溢出增量</dd>
+<dt>学完能做的判读</dt><dd>如果 LISTEN 的 Recv-Q 为零，工作线程为什么仍能全部被占满？</dd>
+</dl></article>
+<p><strong>配套练习</strong>　对照单个 UDP 报文被应用截短与整份报文未入队。TCP 则比较未及时 accept、accept 后未 read 和对端不读。每次说明在哪一端取证、单位是什么。</p>
+</section>
+<section id="unit5"><h2>第 8 章　DNS、DHCP 与应用访问</h2>
+<article><div class="rowhead"><h3>8.1 名称解析</h3><a href="../index.html#s8-1">现有讲义 →</a></div><dl>
+<dt>建议展开的内容</dt><dd>NSS 与应用自带解析器、存根和递归解析器、权威应答、委派与 CNAME 链。区分应用缓存、系统缓存与上游缓存</dd>
+<dt>贯穿案例</dt><dd>dig 已指向新地址，应用仍连旧 IP。还要排除旧连接复用</dd>
+</dl></article>
+<article><div class="rowhead"><h3>8.2 域名故障</h3><a href="../index.html#s8-2">现有讲义 →</a></div><dl>
+<dt>建议展开的内容</dt><dd>搜索域与 ndots、A/AAAA 地址选择、负缓存、EDNS、截断和 TCP 回退。比较 getent、dig、resolvectl 与 curl --resolve 各自验证了哪一步</dd>
+<dt>贯穿案例</dt><dd>小响应成功，大响应超时。区分 UDP 分片丢失与 TC 置位后 TCP 53 失败</dd>
+</dl></article>
+<article><div class="rowhead"><h3>8.3 DHCP</h3><a href="../index.html#s8-3">现有讲义 →</a></div><dl>
+<dt>建议展开的内容</dt><dd>DORA 中的 xid、租期、T1/T2、中继、选项 3/6/121、NAK 和冲突检查。区分 DHCPv6、RA 和 SLAAC</dd>
+<dt>贯穿案例</dt><dd>收到 ACK 后无默认路由。核对租约、无类别路由选项和系统安装结果</dd>
+</dl></article>
+<article><div class="rowhead"><h3>8.4 HTTP 请求与长连接（拟增）</h3></div><dl>
+<dt>建议展开的内容</dt><dd>HTTP/1.1 消息边界、连接复用、连接池空闲时间、反向代理的前后端连接、HTTP/2 多路复用与 HTTP/3 的 QUIC 边界</dd>
+<dt>贯穿案例</dt><dd>一次 HTTP 请求是否总会出现一个新的 SYN？代理返回 504 时先看哪段？</dd>
+</dl></article>
+<article><div class="rowhead"><h3>8.5 TLS 握手与证书（拟增）</h3></div><dl>
+<dt>建议展开的内容</dt><dd>ClientHello、SNI、ALPN、证书链、名称校验、会话恢复。区分解析地址、TLS 服务名与 HTTP Host</dd>
+<dt>贯穿案例</dt><dd>用 IP 直连失败，用保留域名的固定映射成功。解释两者改变了哪些条件</dd>
+</dl></article>
+<article><div class="rowhead"><h3>8.6 一次 HTTPS 请求的时间线（拟增）</h3></div><dl>
+<dt>建议展开的内容</dt><dd>对比新建与复用连接，拆开 DNS、TCP、TLS、首字节与下载时间，和第 20 章综合排障衔接</dd>
+<dt>贯穿案例</dt><dd>对一次直接、无重定向的新建 HTTPS 连接，用 curl 的累计时间做差，解释首字节时间为何不能直接当作服务端执行时间</dd>
+</dl></article>
+</section>
+<section id="unit6"><h2>衔接第三阶段</h2>
+<p>同一份 SYN，在客户端看本地发送，在普通网关看转发，在服务器看本地接收。读完第 9 至 13 章后，带着这条流回到附录 A，分别指出 TCP 端点、转发节点和 NAT 跟踪器能改变的行为。一个合格的排障答案应包含一条能推翻自己初始判断的证据。</p>
+</section>
+</main>
+<div class="more"><a href="../index.html#s9-1">进入第三阶段 →</a><a href="#">回到提纲顶部 ↑</a></div>
+</body></html>

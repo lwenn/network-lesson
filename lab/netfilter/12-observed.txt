@@ -1,0 +1,24 @@
+network lab ok
+tcp      6 119 TIME_WAIT src=192.0.2.10 dst=192.0.2.1 sport=53000 dport=8080 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=53000 [ASSURED] mark=0 use=1
+conntrack v1.4.8 (conntrack-tools): 1 flow entries have been shown.
+Chain PREROUTING (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+       1       60 DNAT       tcp  --  lan0   *       0.0.0.0/0            192.0.2.1            tcp dpt:8080 to:198.51.100.20:8000
+Chain FORWARD (policy ACCEPT 36 packets, 2440 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+       7      450            tcp  --  *      *       0.0.0.0/0            198.51.100.20        tcp dpt:8000 ctorigdst 192.0.2.1 ctorigdstport 8080 ctdir ORIGINAL
+[paired PCAP available in this directory]
+[paired PCAP available in this directory]
+network lab ok
+tcp      6 116 TIME_WAIT src=192.0.2.10 dst=192.0.2.1 sport=53000 dport=8080 src=198.51.100.20 dst=192.0.2.10 sport=8000 dport=53000 [ASSURED] mark=0 use=1
+tcp      6 119 TIME_WAIT src=192.0.2.10 dst=192.0.2.1 sport=53001 dport=8080 src=198.51.100.20 dst=198.51.100.1 sport=8000 dport=53001 [ASSURED] mark=0 use=1
+conntrack v1.4.8 (conntrack-tools): 2 flow entries have been shown.
+Chain PREROUTING (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+       2      120 DNAT       tcp  --  lan0   *       0.0.0.0/0            192.0.2.1            tcp dpt:8080 to:198.51.100.20:8000
+Chain FORWARD (policy ACCEPT 48 packets, 3286 bytes)
+    pkts      bytes target     prot opt in     out     source               destination
+      13      848            tcp  --  *      *       0.0.0.0/0            198.51.100.20        tcp dpt:8000 ctorigdst 192.0.2.1 ctorigdstport 8080 ctdir ORIGINAL
+[paired PCAP available in this directory]
+[paired PCAP available in this directory]
+nl-c / nl-r / nl-s 就绪
